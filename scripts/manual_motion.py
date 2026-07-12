@@ -28,6 +28,11 @@ DEFAULT_TIMEOUT = 1.0
 API_CALL_TIMEOUT = 30.0
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 LOG_DIR = PROJECT_DIR / "logs"
+CALIBRATION_GATE_MESSAGE = (
+    "Manual absolute motion is blocked until physical/logical angle calibration is verified. "
+    "get_angles_info() has been observed to report target angles even when the physical arm may not match. "
+    "Run go-zero or other calibration checks first; only then add --calibration-confirmed."
+)
 
 
 class RobotApiTimeout(TimeoutError):
@@ -254,6 +259,8 @@ def safety_confirmation(plan: str) -> bool:
 def validate_args(args: argparse.Namespace, limits: dict[str, Any]) -> None:
     if args.command == "go-zero":
         return
+    if args.execute and not args.calibration_confirmed:
+        raise ValueError(CALIBRATION_GATE_MESSAGE)
     validate_speed(args.speed)
     if args.command == "angle":
         validate_joint_angle(args.joint, args.angle, limits)
@@ -300,6 +307,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT)
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--power-on", action="store_true", help="Call power_on() before non-homing motion.")
+    parser.add_argument(
+        "--calibration-confirmed",
+        action="store_true",
+        help="Required for non-go-zero execution after verifying reported angles match the physical pose.",
+    )
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 

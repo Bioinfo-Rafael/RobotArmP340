@@ -348,6 +348,8 @@ DEFAULT_HOLD_SECONDS = 3.0
 
 重要: `manual_motion.py` は絶対値指定です。`--angle 30` は「現在位置から30度」ではなく「その関節を30度へ移動」です。
 
+2026-07-13のスイープ確認中に、API上の角度と物理的なアーム姿勢が対応していない可能性が確認されました。現在は安全のため、`go-zero` 以外の実機移動では `--calibration-confirmed` を追加しない限り `--execute` を拒否します。このフラグは、原点復帰/校正後に `get_angles_info()` の値と実機姿勢が対応していることを別途確認できた場合だけ使ってください。
+
 dry-run:
 
 ```bash
@@ -357,7 +359,7 @@ python scripts/manual_motion.py --port /dev/cu.usbserial-110 --power-on angle --
 実行:
 
 ```bash
-python scripts/manual_motion.py --port /dev/cu.usbserial-110 --execute --power-on angle --joint 1 --angle 30 --speed 20
+python scripts/manual_motion.py --port /dev/cu.usbserial-110 --execute --calibration-confirmed --power-on angle --joint 1 --angle 30 --speed 20
 ```
 
 表示された安全確認を満たした場合だけ、`MOVE` と入力します。
@@ -365,14 +367,14 @@ python scripts/manual_motion.py --port /dev/cu.usbserial-110 --execute --power-o
 複数関節を絶対角度へ動かす例:
 
 ```bash
-python scripts/manual_motion.py --port /dev/cu.usbserial-110 --execute --power-on angles --angles 30 0 0 0 --speed 20
+python scripts/manual_motion.py --port /dev/cu.usbserial-110 --execute --calibration-confirmed --power-on angles --angles 30 0 0 0 --speed 20
 ```
 
 座標を指定する例:
 
 ```bash
-python scripts/manual_motion.py --port /dev/cu.usbserial-110 --execute --power-on coord --axis X --value 250 --speed 20
-python scripts/manual_motion.py --port /dev/cu.usbserial-110 --execute --power-on coords --coords 235.55 20 130 0 --speed 20
+python scripts/manual_motion.py --port /dev/cu.usbserial-110 --execute --calibration-confirmed --power-on coord --axis X --value 250 --speed 20
+python scripts/manual_motion.py --port /dev/cu.usbserial-110 --execute --calibration-confirmed --power-on coords --coords 235.55 20 130 0 --speed 20
 ```
 
 原点復帰も同じスクリプトから実行できます。
@@ -390,7 +392,7 @@ python scripts/safe_motion_test.py --port /dev/cu.usbserial-110 --execute --powe
 30度へ動かしたい場合は、関節番号を `1..4` から選び、通常操作用スクリプトで目標角度として指定します。
 
 ```bash
-python scripts/manual_motion.py --port /dev/cu.usbserial-110 --execute --power-on angle --joint 1 --angle 30 --speed 20
+python scripts/manual_motion.py --port /dev/cu.usbserial-110 --execute --calibration-confirmed --power-on angle --joint 1 --angle 30 --speed 20
 ```
 
 実行前に表示される確認:
@@ -400,6 +402,242 @@ python scripts/manual_motion.py --port /dev/cu.usbserial-110 --execute --power-o
 - Cables will not snag.
 - The end effector will not collide with anything.
 - Emergency stop or power-off is immediately possible.
+```
+
+## 全関節の順次スイープ
+
+全関節を1軸ずつ、安全マージンを取った範囲で往復させる `scripts/joint_sweep.py` を追加しています。
+
+このスクリプトは、複数関節を同時に全可動域へ動かしません。デフォルトではJoint 1からJoint 3までを順番に処理します。
+
+重要: 2026-07-13の実機確認で、`get_angles_info()` が目標角度に到達したように変化しても、物理アームが限界方向へ押し続ける可能性が確認されました。アームが下を向いたままさらに下がる、右回転で物理可動域に来ても動き続ける、という症状です。この状態では内部角度と物理姿勢の対応を信用できません。
+
+そのため、`joint_sweep.py --execute` は `--calibration-confirmed` がない限り拒否します。これは安全解除フラグではなく、「原点復帰/校正後に、読み取り角度と物理姿勢の対応を別途確認できた」という記録用フラグです。速度やマージン変更で回避しようとせず、まず機械的な干渉解除、電源OFF、原点/校正状態の確認を優先してください。
+
+1サイクルの経路:
+
+```text
+Joint 1: safe_min -> safe_max -> safe_min -> neutral
+Joint 2: safe_min -> safe_max -> safe_min -> neutral
+Joint 3: safe_min -> safe_max -> safe_min -> neutral
+```
+
+Joint 4はアクセサリ扱いのため、`--include-accessory` を指定した場合だけ対象になります。Joint 4は `set_angles()` には含めず、`set_angle(4, target, speed)` で個別に動かします。実際の `get_angles_info()` が3要素しか返さない場合はJoint 4をスキップします。
+
+インストール済み `pymycobot` から実行時に読む制限:
+
+```text
+J1: -150..170
+J2: -20..90
+J3: -5..110
+J4: -179..179 accessory only
+```
+
+デフォルトでは各端から10度のマージンを取ります。
+
+```text
+J1: -140..160
+J2: -10..80
+J3: 5..100
+J4: -169..169
+```
+
+`--margin` を大きくすると、物理端から遠い狭い範囲だけを往復します。基準姿勢 `[0.0, 20.0, 20.0]` はインストール済み関節制限内であれば許可します。
+
+校正確認後に引っかかりを避けつつ速度を上げたい場合は、まず `--margin 40` くらいで範囲を狭めてください。現在のように物理姿勢とAPI角度の対応が怪しい場合は、この例を実行しないでください。
+
+```bash
+python scripts/joint_sweep.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 1 \
+  --speed 30 \
+  --margin 40 \
+  --move-timeout 90 \
+  --power-on \
+  --execute \
+  --calibration-confirmed
+```
+
+この場合の範囲:
+
+```text
+J1: -110..130
+J2: 20..50
+J3: 35..70
+```
+
+もっと速くする場合も、速度上限は50です。
+
+```bash
+python scripts/joint_sweep.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 1 \
+  --speed 50 \
+  --margin 40 \
+  --move-timeout 90 \
+  --power-on \
+  --execute \
+  --calibration-confirmed
+```
+
+`--speed` は最大50まで許可しています。ただし、引っかかりが出た方向では速度を上げるほど危険です。
+
+右側または左側だけが引っかかる場合は、関節ごとに非対称の範囲を指定できます。見た目の左右と角度の正負は設置向きで逆に感じることがあるため、ログの `target_angle` を見て調整してください。
+
+J1だけを狭い範囲で確認する例:
+
+```bash
+python scripts/joint_sweep.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 1 \
+  --joints 1 \
+  --j1-min -130 \
+  --j1-max 70 \
+  --speed 30 \
+  --move-timeout 90 \
+  --power-on \
+  --execute \
+  --calibration-confirmed
+```
+
+J1の右側が危ない場合は、`--j1-max` を小さくします。左側に余裕がある場合は、`--j1-min` をより小さい値へ広げられます。ただし、インストール済み制限 `J1 -150..170` の外側は拒否されます。
+
+全関節スイープでもJ1だけ狭める例:
+
+```bash
+python scripts/joint_sweep.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 1 \
+  --j1-min -130 \
+  --j1-max 70 \
+  --speed 30 \
+  --move-timeout 90 \
+  --power-on \
+  --execute \
+  --calibration-confirmed
+```
+
+基準姿勢:
+
+```text
+[0.0, 20.0, 20.0]
+```
+
+dry-run:
+
+```bash
+python scripts/joint_sweep.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 2 \
+  --speed 15 \
+  --margin 10
+```
+
+dry-run出力:
+
+```text
+DRY-RUN: no robot connection is opened and no motion commands are sent.
+targets: [1, 2, 3]
+planned paths:
+  J1: [-140.0, 160.0, -140.0, 0.0]
+  J2: [-10.0, 80.0, -10.0, 20.0]
+  J3: [5.0, 100.0, 5.0, 20.0]
+estimated total move commands: 24
+```
+
+1サイクルだけ実行:
+
+```bash
+python scripts/joint_sweep.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 1 \
+  --speed 15 \
+  --margin 10 \
+  --power-on \
+  --execute \
+  --calibration-confirmed
+```
+
+3サイクル実行:
+
+```bash
+python scripts/joint_sweep.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 3 \
+  --speed 15 \
+  --margin 10 \
+  --power-on \
+  --execute \
+  --calibration-confirmed
+```
+
+連続モード。無制限運転ではなく、デフォルト100サイクルで自動停止します。
+
+```bash
+python scripts/joint_sweep.py \
+  --port /dev/cu.usbserial-110 \
+  --continuous \
+  --max-continuous-cycles 100 \
+  --speed 15 \
+  --margin 10 \
+  --power-on \
+  --execute \
+  --calibration-confirmed
+```
+
+Joint 4を含める場合:
+
+```bash
+python scripts/joint_sweep.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 1 \
+  --speed 15 \
+  --margin 10 \
+  --include-accessory \
+  --power-on \
+  --execute \
+  --calibration-confirmed
+```
+
+実行時には最初に次の確認が必要です。
+
+```text
+CLEAR
+```
+
+その後、有限回運転では:
+
+```text
+START
+```
+
+連続運転では:
+
+```text
+CONT
+```
+
+を正確に入力した場合だけ開始します。
+
+安全機能:
+
+- `--execute` なしでは実機へ接続しない
+- `--execute` には、読み取り角度と物理姿勢の対応確認後の `--calibration-confirmed` も必須
+- `--cycles` と `--continuous` の同時指定を拒否
+- `--margin` は5度未満を拒否
+- speedは最大50
+- 各端で最低0.5秒停止
+- 各サイクル間で最低2秒停止
+- 10サイクルごとに30秒クールダウン
+- 到達確認は `get_angles_info()` を0.2秒ごとに取得し、±2度以内を連続2回確認
+- 対象外関節が5度以上動いた場合は中止
+- 異常時は自動で `go_zero()` や基準姿勢へ戻さない
+- 例外時の `set_jog_stop()` はbest-effortであり、緊急停止としては扱わない
+
+ログ:
+
+```text
+logs/joint_sweep_YYYYMMDD-HHMMSS.jsonl
 ```
 
 ## トラブルシューティング
@@ -585,6 +823,11 @@ python scripts/safe_motion_test.py --port /dev/cu.usbserial-110 --execute --powe
 python scripts/safe_go_zero.py --port /dev/cu.usbserial-110 -> dry-run成功、go_zero()未実行
 python scripts/safe_go_zero.py --port /dev/cu.usbserial-110 --execute -> GO_ZERO入力後に実機が物理的に動作。ENDSTOPは [0,1,0] から [0,0,0] へ変化。
 python scripts/safe_motion_test.py --port /dev/cu.usbserial-110 --execute --power-on -> 原点復帰後、ユーザー目視でJ1が少し回転。低速小範囲テスト成功。
+python scripts/joint_sweep.py --port /dev/cu.usbserial-110 --cycles 1 --speed 15 --margin 10 --include-accessory --power-on --execute -> J1 -140度到達後、J1 160度待ちでタイムアウト。best-effort stopを試行。
+python scripts/joint_sweep.py --port /dev/cu.usbserial-110 --cycles 1 --speed 50 --margin 40 --power-on --execute -> API上はJ1 -110度、130度到達を記録。その後ユーザーがCtrl+C。物理的には右回転側で可動域に来ても動き続ける/アームが下向きのままさらに下がる症状を確認。
+python scripts/joint_sweep.py --port /dev/cu.usbserial-110 --cycles 1 --j1-min -130 --j1-max 70 --speed 30 --move-timeout 90 --power-on --execute -> J1往復後、J2 80度待ちでタイムアウト。API到達確認と実機姿勢の対応がさらに疑わしいため広範囲スイープ停止。
+.venv/bin/python scripts/joint_sweep.py --port /dev/cu.usbserial-110 --cycles 1 --speed 15 --margin 10 --power-on --execute -> `--calibration-confirmed` がないためロボット接続前に拒否されることを確認。
+.venv/bin/python -m pytest -q -> 25 passed, 1 warning
 ```
 
 保管しているログ:
@@ -594,15 +837,19 @@ logs/connection_test_20260712-231408.log
 logs/read_robot_state_20260712-233948.log
 logs/safe_go_zero_20260712-232814.log
 logs/safe_motion_test_20260712-233926.log
+logs/joint_sweep_20260713-001956.jsonl
+logs/joint_sweep_20260713-002424.jsonl
+logs/joint_sweep_20260713-003151.jsonl
 ```
 
-古いdry-runや失敗切り分けのログは削除済みです。
+古いdry-runや重複した途中停止ログは削除済みです。上記3本の `joint_sweep` ログは物理姿勢とAPI角度の不一致を追跡するための証跡として残しています。
 
 失敗または注意:
 
 - `system_profiler SPUSBDataType` はこの環境ではUSB詳細を返しませんでした。
 - `git clone --depth 1 --branch humble https://github.com/elephantrobotics/mycobot_ros2.git ...` は一時ディレクトリでネットワーク切断により失敗しました。代わりにGitHub APIとrawファイルで必要箇所を確認しました。
 - `is_moving_end()` は `0` を返しました。状態解釈は要注意です。
+- `joint_sweep.py` の広範囲往復では、API角度と実機姿勢の対応が疑わしい症状が出ました。校正確認が終わるまで、速度や角度範囲を変えて再試行しないでください。
 
 ## ROS 2追加方針
 
