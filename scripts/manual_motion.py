@@ -3,7 +3,8 @@
 
 This script removes the first-test delta/speed caps, but it still requires
 --execute plus an interactive confirmation before motion, and it enforces the
-installed pymycobot robot-limit table.
+installed pymycobot robot-limit table. For non-go-zero commands, the first
+motion after confirmation is always go_zero().
 """
 
 from __future__ import annotations
@@ -250,6 +251,8 @@ def safety_confirmation(plan: str) -> bool:
     print("  - The end effector will not collide with anything.")
     print("  - Emergency stop or power-off is immediately possible.")
     print()
+    if plan != "go_zero()":
+        print("Mandatory first motion: power_on() then go_zero().")
     print(f"Planned command: {plan}")
     print()
     answer = input("Type MOVE to execute this manual motion command: ")
@@ -272,19 +275,36 @@ def validate_args(args: argparse.Namespace, limits: dict[str, Any]) -> None:
         validate_coords(args.coords, limits)
 
 
-def execute_command(reporter: Reporter, robot: Any, args: argparse.Namespace) -> None:
-    if args.power_on and args.command != "go-zero":
-        reporter.emit("Calling power_on() before manual motion.")
-        call_with_timeout(robot.power_on, 5.0)
-        time.sleep(1.0)
+def home_robot_first(reporter: Reporter, robot: Any) -> None:
+    power_on = getattr(robot, "power_on", None)
+    go_zero = getattr(robot, "go_zero", None)
+    if not callable(power_on):
+        raise RuntimeError("Installed API has no power_on method required before go_zero.")
+    if not callable(go_zero):
+        raise RuntimeError("Installed API has no go_zero method.")
 
+    reporter.emit("Calling power_on() before mandatory go_zero().")
+    call_with_timeout(power_on, 5.0)
+    time.sleep(1.0)
+    reporter.emit("Calling mandatory go_zero() before manual motion.")
+    call_with_timeout(go_zero, API_CALL_TIMEOUT)
+    time.sleep(2.0)
+
+
+def execute_command(reporter: Reporter, robot: Any, args: argparse.Namespace) -> None:
     if args.command == "go-zero":
         reporter.emit("Calling power_on() before go_zero().")
         call_with_timeout(robot.power_on, 5.0)
         time.sleep(1.0)
         reporter.emit("Calling go_zero().")
         call_with_timeout(robot.go_zero, API_CALL_TIMEOUT)
-    elif args.command == "angle":
+        return
+
+    home_robot_first(reporter, robot)
+    if args.power_on:
+        reporter.emit("--power-on was provided; power_on() was already called before go_zero().")
+
+    if args.command == "angle":
         reporter.emit("Calling set_angle().", joint=args.joint, angle=args.angle, speed=args.speed)
         call_with_timeout(lambda: robot.set_angle(args.joint, args.angle, args.speed), API_CALL_TIMEOUT)
     elif args.command == "angles":
@@ -306,7 +326,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--baudrate", type=int, default=DEFAULT_BAUDRATE)
     parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT)
     parser.add_argument("--execute", action="store_true")
-    parser.add_argument("--power-on", action="store_true", help="Call power_on() before non-homing motion.")
+    parser.add_argument(
+        "--power-on",
+        action="store_true",
+        help="Compatibility option; power_on() is now always called before mandatory go_zero().",
+    )
     parser.add_argument(
         "--calibration-confirmed",
         action="store_true",

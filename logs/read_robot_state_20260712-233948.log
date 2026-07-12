@@ -1,0 +1,15 @@
+{"time": "2026-07-12T23:39:48", "message": "Read robot state started.", "log_file": "/Users/cls-lab/Git/RobotP340/ultraarm_p340_setup/logs/read_robot_state_20260712-233948.log"}
+{"time": "2026-07-12T23:39:48", "message": "OS: macOS-26.5-arm64-arm-64bit-Mach-O", "os": "macOS-26.5-arm64-arm-64bit-Mach-O"}
+{"time": "2026-07-12T23:39:48", "message": "Python: 3.14.5", "python": "3.14.5 (main, May 10 2026, 10:21:34) [Clang 21.0.0 (clang-2100.0.123.102)]"}
+{"time": "2026-07-12T23:39:48", "message": "Imported ultraArmP340 class."}
+{"time": "2026-07-12T23:39:49", "message": "Robot API object created. No motion commands were sent."}
+{"time": "2026-07-12T23:39:49", "message": "System/firmware version: 0", "method": "get_system_version", "value": 0}
+{"time": "2026-07-12T23:39:49", "message": "Modify version: 0", "method": "get_modify_version", "value": 0}
+{"time": "2026-07-12T23:39:49", "message": "Current joint angles: [0.0, 0.0, 0.0, 0.0]", "method": "get_angles_info", "value": [0.0, 0.0, 0.0, 0.0]}
+{"time": "2026-07-12T23:39:49", "message": "Current coordinates: [235.55, 0.0, 130.0, 0.0]", "method": "get_coords_info", "value": [235.55, 0.0, 130.0, 0.0]}
+{"time": "2026-07-12T23:39:49", "message": "Homing switch state: ENDSTOP[0 ,0 ,0]\r", "method": "get_switch_state", "value": "ENDSTOP[0 ,0 ,0]\r"}
+{"time": "2026-07-12T23:39:49", "message": "Moving-end state: 0", "method": "is_moving_end", "value": 0}
+{"time": "2026-07-12T23:39:49", "message": "Moving state interpreted as: moving or movement not ended."}
+{"time": "2026-07-12T23:39:49", "message": "Error state: no explicit error-state method found in installed ultraArmP340 API."}
+{"time": "2026-07-12T23:39:49", "message": "Read robot state completed."}
+{"time": "2026-07-12T23:39:49", "message": "Serial connection closed."}

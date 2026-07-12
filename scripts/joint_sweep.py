@@ -4,6 +4,7 @@
 Dry-run never connects to the robot. Execution requires --execute plus exact
 confirmation strings. The default path is sequential: each joint moves
 safe_min -> safe_max -> safe_min -> neutral before the next joint starts.
+After confirmation, execution always runs go_zero() before any sweep motion.
 """
 
 from __future__ import annotations
@@ -43,6 +44,7 @@ COOLDOWN_EVERY_CYCLES = 10
 COOLDOWN_SECONDS = 30.0
 DEFAULT_MOVE_TIMEOUT_SECONDS = 30.0
 DEFAULT_JOINT_TIMEOUT_SECONDS = 180.0
+GO_ZERO_TIMEOUT_SECONDS = 45.0
 DEFAULT_MAX_CONTINUOUS_CYCLES = 100
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 LOG_DIR = PROJECT_DIR / "logs"
@@ -313,6 +315,7 @@ def print_dry_run(args: argparse.Namespace, limits: dict[str, Any], pymycobot_ve
     print(f"cycle pause: {args.cycle_pause}")
     print(f"include accessory joint 4: {args.include_accessory}")
     print("execute gate: --execute also requires --calibration-confirmed after the observed physical/logical mismatch")
+    print("mandatory first motion with --execute: power_on() then go_zero()")
     print("planned paths:")
     for path in planned_paths(targets):
         print(f"  J{path['joint']}: {path['path']}")
@@ -330,15 +333,13 @@ def print_abort() -> None:
 
 def confirm_execution(args: argparse.Namespace) -> bool:
     print("This program repeatedly moves robot joints over a wide range.")
+    print("Before sweeping, it will run power_on() and go_zero().")
     print("Do not leave the robot unattended.")
     print("Repeated full-range motion may heat or wear motors and joints.")
     print("Keep the robot power switch within reach.")
-    first = input("Type CLEAR: ")
-    if first != "CLEAR":
-        return False
     expected = "CONT" if args.continuous else "START"
-    second = input(f"Type {expected}: ")
-    return second == expected
+    answer = input(f"Type {expected}: ")
+    return answer == expected
 
 
 def close_robot(robot: Any) -> None:
@@ -472,6 +473,15 @@ def move_neutral_body(logger: JsonlLogger, robot: Any, limits: dict[str, Any], c
         time.sleep(POLL_INTERVAL_SECONDS)
 
 
+def home_robot_first(logger: JsonlLogger, robot: Any, limits: dict[str, Any], expected_len: int) -> None:
+    logger.write("mandatory_home_first_start", timeout_seconds=GO_ZERO_TIMEOUT_SECONDS)
+    call_with_timeout(robot.power_on, 5.0)
+    time.sleep(1.0)
+    call_with_timeout(robot.go_zero, GO_ZERO_TIMEOUT_SECONDS)
+    time.sleep(2.0)
+    logger.write("mandatory_home_first_done", angles=read_angles(robot, limits, expected_len))
+
+
 def run_joint_sweep_cycle(
     logger: JsonlLogger,
     robot: Any,
@@ -522,13 +532,7 @@ def run_sweep(
         logger.write("accessory_unavailable", reason="get_angles_info returned fewer than 4 elements", length=expected_len)
         print("Joint 4 requested, but angle feedback has fewer than 4 values. Joint 4 will be skipped.")
 
-    if args.power_on:
-        logger.write("power_on")
-        call_with_timeout(robot.power_on, 5.0)
-    if args.home_first:
-        logger.write("home_first_start")
-        call_with_timeout(robot.go_zero, 30.0)
-        logger.write("home_first_done", angles=read_angles(robot, limits, expected_len))
+    home_robot_first(logger, robot, limits, expected_len)
 
     cycle_count = args.max_continuous_cycles if args.continuous else args.cycles
     completed = 0
@@ -582,8 +586,6 @@ def build_parser() -> argparse.ArgumentParser:
             "Required because a physical/logical mismatch was observed."
         ),
     )
-    parser.add_argument("--power-on", action="store_true")
-    parser.add_argument("--home-first", action="store_true")
     parser.add_argument("--return-home", action="store_true")
     parser.add_argument("--cycle-pause", type=float, default=DEFAULT_CYCLE_PAUSE_SECONDS)
     parser.add_argument("--max-continuous-cycles", type=int, default=DEFAULT_MAX_CONTINUOUS_CYCLES)

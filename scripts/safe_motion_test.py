@@ -2,7 +2,8 @@
 """Guarded small-range motion test for ultraArm P340.
 
 This script never moves the robot unless --execute is provided and the user
-types YES after the safety checklist.
+types YES after the safety checklist. After confirmation, the first motion is
+always go_zero(); the small joint test runs only after homing completes.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from serial.tools import list_ports
 DEFAULT_BAUDRATE = 115200
 DEFAULT_TIMEOUT = 1.0
 API_CALL_TIMEOUT = 5.0
+GO_ZERO_TIMEOUT = 30.0
 DEFAULT_DELTA_DEG = 5.0
 MAX_DELTA_DEG = 5.0
 DEFAULT_SPEED = 10
@@ -186,7 +188,7 @@ def choose_target(current: float, joint: int, delta: float, limits: dict[str, An
     )
 
 
-def print_safety_checklist(target: float, original: float, joint: int, speed: int) -> bool:
+def print_safety_checklist(joint: int, delta: float, speed: int) -> bool:
     print()
     print("Safety confirmation required before any motion:")
     print("  - No people or objects are around the arm.")
@@ -194,8 +196,8 @@ def print_safety_checklist(target: float, original: float, joint: int, speed: in
     print("  - The end effector will not collide with anything.")
     print("  - Emergency stop or power-off is immediately possible.")
     print()
-    print(f"Planned first motion: joint {joint} from {original} deg to {target} deg at speed {speed}.")
-    print(f"Return motion: joint {joint} back to {original} deg.")
+    print("Planned first motion: power_on() then go_zero().")
+    print(f"After go_zero(): move joint {joint} by up to {delta} deg at speed {speed}, then return.")
     print()
     answer = input("Type YES to execute this small low-speed motion test: ")
     return answer == "YES"
@@ -229,6 +231,23 @@ def log_state(reporter: Reporter, robot: Any, label: str) -> dict[str, Any]:
         state=state,
     )
     return state
+
+
+def home_robot_first(reporter: Reporter, robot: Any) -> None:
+    power_on = getattr(robot, "power_on", None)
+    go_zero = getattr(robot, "go_zero", None)
+    if not callable(power_on):
+        raise RuntimeError("Installed API has no power_on method required before go_zero.")
+    if not callable(go_zero):
+        raise RuntimeError("Installed API has no go_zero method.")
+
+    reporter.emit("Calling power_on() before mandatory go_zero().")
+    call_with_timeout(power_on, API_CALL_TIMEOUT)
+    time.sleep(1.0)
+    reporter.emit("Calling mandatory go_zero() before small motion test.")
+    call_with_timeout(go_zero, GO_ZERO_TIMEOUT)
+    time.sleep(2.0)
+    log_state(reporter, robot, "State after mandatory go_zero().")
 
 
 def warn_if_virtual_only(reporter: Reporter, state: dict[str, Any], joint: int, expected: float) -> None:
@@ -268,7 +287,7 @@ def main() -> int:
     parser.add_argument(
         "--power-on",
         action="store_true",
-        help="After the YES safety confirmation, call power_on() before motion.",
+        help="Compatibility option; power_on() is now always called before mandatory go_zero().",
     )
     parser.add_argument(
         "--execute",
@@ -290,7 +309,7 @@ def main() -> int:
 
     reporter.emit("Installed ultraArmP340 limits loaded.", limits=limits)
     reporter.emit(
-        "This script never calls go_zero(). First motion is a single small joint move.",
+        "After YES, this script calls go_zero() before the small joint move.",
         joint=args.joint,
         delta=args.delta,
         speed=args.speed,
@@ -304,7 +323,7 @@ def main() -> int:
     if not args.execute:
         reporter.emit("Dry-run mode: --execute was not provided, so no robot connection or motion is performed.")
         reporter.emit(
-            "Dry-run plan: with --execute, the script will read current angles, ask for YES, optionally power on, move one joint, wait, and return."
+            "Dry-run plan: with --execute, the script will ask for YES, call power_on(), call go_zero(), read current angles, move one joint, wait, and return."
         )
         return 0
 
@@ -312,6 +331,15 @@ def main() -> int:
     try:
         robot = robot_class(args.port, args.baudrate, timeout=args.timeout)
         reporter.emit("Robot API object created.")
+
+        if not print_safety_checklist(args.joint, args.delta, args.speed):
+            reporter.emit("User did not type YES. No motion commands were sent.")
+            return 1
+
+        log_state(reporter, robot, "State before mandatory go_zero().")
+        home_robot_first(reporter, robot)
+        if args.power_on:
+            reporter.emit("--power-on was provided; power_on() was already called before go_zero().")
 
         angles = read_angles(reporter, robot)
         joint_index = limits["joint_id"].index(args.joint)
@@ -321,22 +349,6 @@ def main() -> int:
             )
         original = round(float(angles[joint_index]), 2)
         target = choose_target(original, args.joint, args.delta, limits)
-
-        if not print_safety_checklist(target, original, args.joint, args.speed):
-            reporter.emit("User did not type YES. No motion commands were sent.")
-            return 1
-
-        log_state(reporter, robot, "State before first motion.")
-
-        if args.power_on:
-            power_on = getattr(robot, "power_on", None)
-            if not callable(power_on):
-                reporter.emit("power_on requested, but installed API has no power_on method.")
-                return 4
-            reporter.emit("Sending power_on() after safety confirmation.")
-            call_with_timeout(power_on, API_CALL_TIMEOUT)
-            time.sleep(1.0)
-            log_state(reporter, robot, "State after power_on().")
 
         reporter.emit("Sending first small-angle motion command.", joint=args.joint, target=target, speed=args.speed)
         call_with_timeout(lambda: robot.set_angle(args.joint, target, args.speed), API_CALL_TIMEOUT)

@@ -1,0 +1,32 @@
+{"time": "2026-07-13T03:53:03.384", "event": "start", "args": {"port": "/dev/cu.usbserial-110", "baudrate": 115200, "cycles": 1, "continuous": false, "speed": 50, "margin": 10.0, "dwell": 1.0, "move_timeout": 90.0, "joint_timeout": 180.0, "include_accessory": false, "joints": [1, 2, 3], "j1_min": -140.0, "j1_max": 160.0, "j2_min": 0.0, "j2_max": 65.1, "j3_min": 15.0, "j3_max": 60.0, "j4_min": null, "j4_max": null, "execute": true, "calibration_confirmed": true, "return_home": false, "cycle_pause": 5.0, "max_continuous_cycles": 100}, "pymycobot_version": "4.0.6", "limits": {"joint_id": [1, 2, 3, 4], "servo_id": [1, 2, 3, 4], "coord_id": ["X", "Y", "Z", "E"], "angles_min": [-150, -20, -5, -179], "angles_max": [170, 90, 110, 179], "coords_min": [-360, -365.55, -140, -180], "coords_max": [366.55, 365.55, 130, 180]}, "official_check": "J1 -150..170, J2 -20..90, J3 -5..110, J4 -179..179 accessory only", "neutral_angles": [0.0, 20.0, 20.0], "planned_paths": [{"joint": 1, "path": [-140.0, 160.0, -140.0, 0.0]}, {"joint": 2, "path": [0.0, 65.1, 0.0, 20.0]}, {"joint": 3, "path": [15.0, 60.0, 15.0, 20.0]}], "started_at": "2026-07-13T03:53:03.384"}
+{"time": "2026-07-13T03:53:04.421", "event": "mandatory_home_first_start", "timeout_seconds": 45.0}
+{"time": "2026-07-13T03:53:35.816", "event": "mandatory_home_first_done", "angles": [0.0, 0.0, 0.0, 0.0]}
+{"time": "2026-07-13T03:53:35.817", "event": "cycle_start", "cycle": 1}
+{"time": "2026-07-13T03:53:35.817", "event": "neutral_send", "cycle": 1, "angles": [0.0, 20.0, 20.0], "sent_time": "2026-07-13T03:53:35.817"}
+{"time": "2026-07-13T03:53:36.799", "event": "neutral_reached", "cycle": 1, "elapsed_seconds": 0.908, "angles": [0.0, 20.0, 20.0, 0.0]}
+{"time": "2026-07-13T03:53:36.826", "event": "command_send", "cycle": 1, "joint": 1, "target_angle": -140.0, "sent_time": "2026-07-13T03:53:36.826"}
+{"time": "2026-07-13T03:53:42.615", "event": "target_reached", "cycle": 1, "joint": 1, "target_angle": -140.0, "reached_time": "2026-07-13T03:53:42.615", "elapsed_seconds": 5.712, "angles": [-139.89, 20.0, 20.0, 0.0]}
+{"time": "2026-07-13T03:53:43.644", "event": "command_send", "cycle": 1, "joint": 1, "target_angle": 160.0, "sent_time": "2026-07-13T03:53:43.644"}
+{"time": "2026-07-13T03:53:55.873", "event": "target_reached", "cycle": 1, "joint": 1, "target_angle": 160.0, "reached_time": "2026-07-13T03:53:55.873", "elapsed_seconds": 12.149, "angles": [159.35, 20.0, 20.0, 0.0]}
+{"time": "2026-07-13T03:53:56.907", "event": "command_send", "cycle": 1, "joint": 1, "target_angle": -140.0, "sent_time": "2026-07-13T03:53:56.907"}
+{"time": "2026-07-13T03:54:09.130", "event": "target_reached", "cycle": 1, "joint": 1, "target_angle": -140.0, "reached_time": "2026-07-13T03:54:09.130", "elapsed_seconds": 12.147, "angles": [-139.33, 20.0, 20.0, 0.0]}
+{"time": "2026-07-13T03:54:10.157", "event": "command_send", "cycle": 1, "joint": 1, "target_angle": 0.0, "sent_time": "2026-07-13T03:54:10.157"}
+{"time": "2026-07-13T03:54:15.971", "event": "target_reached", "cycle": 1, "joint": 1, "target_angle": 0.0, "reached_time": "2026-07-13T03:54:15.971", "elapsed_seconds": 5.738, "angles": [-0.06, 20.0, 20.0, 0.0]}
+{"time": "2026-07-13T03:54:17.026", "event": "command_send", "cycle": 1, "joint": 2, "target_angle": 0.0, "sent_time": "2026-07-13T03:54:17.026"}
+{"time": "2026-07-13T03:54:18.025", "event": "target_reached", "cycle": 1, "joint": 2, "target_angle": 0.0, "reached_time": "2026-07-13T03:54:18.025", "elapsed_seconds": 0.927, "angles": [0.0, 0.0, 20.0, 0.0]}
+{"time": "2026-07-13T03:54:19.058", "event": "command_send", "cycle": 1, "joint": 2, "target_angle": 65.1, "sent_time": "2026-07-13T03:54:19.058"}
+{"time": "2026-07-13T03:54:21.878", "event": "target_reached", "cycle": 1, "joint": 2, "target_angle": 65.1, "reached_time": "2026-07-13T03:54:21.878", "elapsed_seconds": 2.74, "angles": [0.0, 65.1, 20.0, 0.0]}
+{"time": "2026-07-13T03:54:22.904", "event": "command_send", "cycle": 1, "joint": 2, "target_angle": 0.0, "sent_time": "2026-07-13T03:54:22.904"}
+{"time": "2026-07-13T03:54:25.722", "event": "target_reached", "cycle": 1, "joint": 2, "target_angle": 0.0, "reached_time": "2026-07-13T03:54:25.722", "elapsed_seconds": 2.74, "angles": [0.0, 0.0, 20.0, 0.0]}
+{"time": "2026-07-13T03:54:26.754", "event": "command_send", "cycle": 1, "joint": 2, "target_angle": 20.0, "sent_time": "2026-07-13T03:54:26.754"}
+{"time": "2026-07-13T03:54:27.746", "event": "target_reached", "cycle": 1, "joint": 2, "target_angle": 20.0, "reached_time": "2026-07-13T03:54:27.745", "elapsed_seconds": 0.912, "angles": [0.0, 20.0, 20.0, 0.0]}
+{"time": "2026-07-13T03:54:28.803", "event": "command_send", "cycle": 1, "joint": 3, "target_angle": 15.0, "sent_time": "2026-07-13T03:54:28.803"}
+{"time": "2026-07-13T03:54:29.337", "event": "target_reached", "cycle": 1, "joint": 3, "target_angle": 15.0, "reached_time": "2026-07-13T03:54:29.336", "elapsed_seconds": 0.457, "angles": [0.0, 20.0, 15.0, 0.0]}
+{"time": "2026-07-13T03:54:30.366", "event": "command_send", "cycle": 1, "joint": 3, "target_angle": 60.0, "sent_time": "2026-07-13T03:54:30.366"}
+{"time": "2026-07-13T03:54:32.266", "event": "target_reached", "cycle": 1, "joint": 3, "target_angle": 60.0, "reached_time": "2026-07-13T03:54:32.266", "elapsed_seconds": 1.82, "angles": [0.0, 20.0, 59.99, 0.0]}
+{"time": "2026-07-13T03:54:33.292", "event": "command_send", "cycle": 1, "joint": 3, "target_angle": 15.0, "sent_time": "2026-07-13T03:54:33.292"}
+{"time": "2026-07-13T03:54:35.220", "event": "target_reached", "cycle": 1, "joint": 3, "target_angle": 15.0, "reached_time": "2026-07-13T03:54:35.220", "elapsed_seconds": 1.844, "angles": [0.0, 20.0, 15.0, 0.0]}
+{"time": "2026-07-13T03:54:36.252", "event": "command_send", "cycle": 1, "joint": 3, "target_angle": 20.0, "sent_time": "2026-07-13T03:54:36.252"}
+{"time": "2026-07-13T03:54:36.785", "event": "target_reached", "cycle": 1, "joint": 3, "target_angle": 20.0, "reached_time": "2026-07-13T03:54:36.785", "elapsed_seconds": 0.457, "angles": [0.0, 20.0, 20.0, 0.0]}
+{"time": "2026-07-13T03:54:37.840", "event": "cycle_end", "cycle": 1, "angles": [0.0, 20.0, 20.0, 0.0]}
+{"time": "2026-07-13T03:54:37.841", "event": "finished", "reason": "completed", "total_cycles": 1}

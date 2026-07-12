@@ -1,0 +1,16 @@
+{"time": "2026-07-12T23:39:26", "message": "Safe motion test script started.", "log_file": "/Users/cls-lab/Git/RobotP340/ultraarm_p340_setup/logs/safe_motion_test_20260712-233926.log"}
+{"time": "2026-07-12T23:39:26", "message": "Installed ultraArmP340 limits loaded.", "limits": {"joint_id": [1, 2, 3, 4], "servo_id": [1, 2, 3, 4], "coord_id": ["X", "Y", "Z", "E"], "angles_min": [-150, -20, -5, -179], "angles_max": [170, 90, 110, 179], "coords_min": [-360, -365.55, -140, -180], "coords_max": [366.55, 365.55, 130, 180]}}
+{"time": "2026-07-12T23:39:26", "message": "This script never calls go_zero(). First motion is a single small joint move.", "joint": 1, "delta": 5.0, "speed": 10, "power_on": true}
+{"time": "2026-07-12T23:39:27", "message": "Robot API object created."}
+{"time": "2026-07-12T23:39:27", "message": "Current joint angles read.", "angles": [0.0, 0.0, 0.0, 0.0]}
+{"time": "2026-07-12T23:39:29", "message": "State before first motion. angles=[0.0, 0.0, 0.0, 0.0], coords=[235.55, 0.0, 130.0, 0.0], moving_end=0", "state": {"get_angles_info": [0.0, 0.0, 0.0, 0.0], "get_coords_info": [235.55, 0.0, 130.0, 0.0], "is_moving_end": 0}}
+{"time": "2026-07-12T23:39:29", "message": "Sending power_on() after safety confirmation."}
+{"time": "2026-07-12T23:39:30", "message": "State after power_on(). angles=[0.0, 0.0, 0.0, 0.0], coords=[235.55, 0.0, 130.0, 0.0], moving_end=0", "state": {"get_angles_info": [0.0, 0.0, 0.0, 0.0], "get_coords_info": [235.55, 0.0, 130.0, 0.0], "is_moving_end": 0}}
+{"time": "2026-07-12T23:39:30", "message": "Sending first small-angle motion command.", "joint": 1, "target": 5.0, "speed": 10}
+{"time": "2026-07-12T23:39:33", "message": "State after first small-angle motion. angles=[5.0, 0.0, 0.0, 0.0], coords=[234.65, 20.53, 130.0, 5.0], moving_end=0", "state": {"get_angles_info": [5.0, 0.0, 0.0, 0.0], "get_coords_info": [234.65, 20.53, 130.0, 5.0], "is_moving_end": 0}}
+{"time": "2026-07-12T23:39:33", "message": "Controller reported the requested joint angle. If the arm did not physically move, check motor power, servo lock, and homing requirements.", "joint": 1, "expected": 5.0, "reported": 5.0}
+{"time": "2026-07-12T23:39:33", "message": "Returning to original angle.", "joint": 1, "target": 0.0, "speed": 10}
+{"time": "2026-07-12T23:39:36", "message": "State after return motion. angles=[0.0, 0.0, 0.0, 0.0], coords=[235.55, 0.0, 130.0, 0.0], moving_end=0", "state": {"get_angles_info": [0.0, 0.0, 0.0, 0.0], "get_coords_info": [235.55, 0.0, 130.0, 0.0], "is_moving_end": 0}}
+{"time": "2026-07-12T23:39:36", "message": "Controller reported the requested joint angle. If the arm did not physically move, check motor power, servo lock, and homing requirements.", "joint": 1, "expected": 0.0, "reported": 0.0}
+{"time": "2026-07-12T23:39:36", "message": "Safe motion test completed."}
+{"time": "2026-07-12T23:39:36", "message": "Serial connection closed."}

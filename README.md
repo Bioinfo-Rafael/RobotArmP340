@@ -260,7 +260,7 @@ python scripts/safe_go_zero.py --port /dev/cu.usbserial-110 --execute
 python scripts/safe_motion_test.py --port /dev/cu.usbserial-110 --execute --power-on
 ```
 
-表示された安全確認を満たした場合だけ、`YES` と入力します。デフォルトではJ1を5度だけ低速で動かして、元の角度へ戻します。
+表示された安全確認を満たした場合だけ、`YES` と入力します。実行時は最初の実移動として `power_on()` と `go_zero()` を行い、その後にJ1を5度だけ低速で動かして、元の角度へ戻します。
 
 dry-run:
 
@@ -274,21 +274,21 @@ python scripts/safe_motion_test.py --port /dev/cu.usbserial-110
 python scripts/safe_motion_test.py --port /dev/cu.usbserial-110 --execute
 ```
 
-モータ励磁が必要そうな場合だけ、同じ安全確認の後に `power_on()` を送るオプションを使えます。
+互換性のため `--power-on` オプションは残していますが、現在は `YES` 入力後の `go_zero()` 前に必ず `power_on()` を送ります。
 
 ```bash
 python scripts/safe_motion_test.py --port /dev/cu.usbserial-110 --execute --power-on
 ```
 
-`--power-on` は `YES` 入力後にだけ実行されます。`go_zero()` は実行しません。ただし、サーボ/ステッパが励磁される可能性があるため、これも実機周辺の安全確認が必要です。
+`power_on()` と `go_zero()` は `YES` 入力後にだけ実行されます。`go_zero()` は複数軸が大きく動く可能性があるため、実機周辺の安全確認が必要です。
 
 安全仕様:
 
 - `--port` 必須
 - `--execute` がない場合はdry-run
-- 最初から `go_zero()` は実行しない
-- 実行前に現在角度を読む
-- J1を現在角度から最大5度だけ低速で動かす
+- `YES` 入力後、最初の実移動として `power_on()` と `go_zero()` を実行する
+- `go_zero()` 後に現在角度を読む
+- J1を原点復帰後の現在角度から最大5度だけ低速で動かす
 - 数秒後に元の角度へ戻す
 - speedは初回テスト用に `1..20` に制限
 - installed APIの角度制限をコード内で検査
@@ -313,7 +313,7 @@ python scripts/safe_motion_test.py --port /dev/cu.usbserial-110 --execute --powe
 - `--delta`: 現在角度から動かす角度差。初回安全上限として最大 `5.0` 度に制限しています。
 - `--speed`: 移動速度。初回安全上限として `1..20` に制限しています。
 - `--hold-seconds`: 目標角度で待つ秒数。デフォルトは `3.0` 秒です。
-- `--power-on`: `YES` 入力後に `power_on()` を送ります。
+- `--power-on`: 互換性のため残しています。現在は指定の有無に関係なく、`YES` 入力後の `go_zero()` 前に `power_on()` を送ります。
 
 デフォルト値や安全上限を変える場合は、[scripts/safe_motion_test.py](/Users/cls-lab/Git/RobotP340/ultraarm_p340_setup/scripts/safe_motion_test.py:29) の先頭付近を編集します。
 
@@ -340,7 +340,8 @@ DEFAULT_HOLD_SECONDS = 3.0
 
 - `--execute` がない場合はdry-run
 - 実行前に `MOVE` 入力が必要
-- `go_zero()` / 関節移動 / 座標移動の前に安全確認を表示
+- 関節移動 / 座標移動の前に安全確認を表示
+- `go-zero` 以外の実機移動では、安全確認後に必ず `power_on()` と `go_zero()` を先に実行
 - installed `pymycobot` のロボット仕様範囲チェック
 - speed `1..200`
 - J1 `-150..170`, J2 `-20..90`, J3 `-5..110`, J4 `-179..179`
@@ -453,7 +454,6 @@ python scripts/joint_sweep.py \
   --speed 30 \
   --margin 40 \
   --move-timeout 90 \
-  --power-on \
   --execute \
   --calibration-confirmed
 ```
@@ -475,7 +475,6 @@ python scripts/joint_sweep.py \
   --speed 50 \
   --margin 40 \
   --move-timeout 90 \
-  --power-on \
   --execute \
   --calibration-confirmed
 ```
@@ -495,7 +494,6 @@ python scripts/joint_sweep.py \
   --j1-max 70 \
   --speed 30 \
   --move-timeout 90 \
-  --power-on \
   --execute \
   --calibration-confirmed
 ```
@@ -512,7 +510,6 @@ python scripts/joint_sweep.py \
   --j1-max 70 \
   --speed 30 \
   --move-timeout 90 \
-  --power-on \
   --execute \
   --calibration-confirmed
 ```
@@ -553,7 +550,6 @@ python scripts/joint_sweep.py \
   --cycles 1 \
   --speed 15 \
   --margin 10 \
-  --power-on \
   --execute \
   --calibration-confirmed
 ```
@@ -566,7 +562,6 @@ python scripts/joint_sweep.py \
   --cycles 3 \
   --speed 15 \
   --margin 10 \
-  --power-on \
   --execute \
   --calibration-confirmed
 ```
@@ -580,7 +575,6 @@ python scripts/joint_sweep.py \
   --max-continuous-cycles 100 \
   --speed 15 \
   --margin 10 \
-  --power-on \
   --execute \
   --calibration-confirmed
 ```
@@ -594,18 +588,11 @@ python scripts/joint_sweep.py \
   --speed 15 \
   --margin 10 \
   --include-accessory \
-  --power-on \
   --execute \
   --calibration-confirmed
 ```
 
-実行時には最初に次の確認が必要です。
-
-```text
-CLEAR
-```
-
-その後、有限回運転では:
+実行時には、有限回運転では:
 
 ```text
 START
@@ -623,6 +610,7 @@ CONT
 
 - `--execute` なしでは実機へ接続しない
 - `--execute` には、読み取り角度と物理姿勢の対応確認後の `--calibration-confirmed` も必須
+- スイープ開始前に必ず `power_on()` と `go_zero()` を実行
 - `--cycles` と `--continuous` の同時指定を拒否
 - `--margin` は5度未満を拒否
 - speedは最大50
@@ -639,6 +627,33 @@ CONT
 ```text
 logs/joint_sweep_YYYYMMDD-HHMMSS.jsonl
 ```
+
+実機で確認した関節ごとの暫定可動域メモは [JOINT_RANGE_NOTES.md](/Users/cls-lab/Git/RobotP340/ultraarm_p340_setup/JOINT_RANGE_NOTES.md) に記録しています。
+
+0.1度単位で実用限界を探る場合は、`joint_sweep.py` ではなく [scripts/joint_range_probe.py](/Users/cls-lab/Git/RobotP340/ultraarm_p340_setup/scripts/joint_range_probe.py) を使います。各ターゲット到達後に `OK` / `BAD` / `STOP` を入力して、操作者の目視確認をログに残します。
+
+現在わかっている範囲だけをJ1、J2、J3の順に動かすコマンド:
+
+```bash
+python scripts/joint_sweep.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 1 \
+  --joints 1 2 3 \
+  --j1-min -140 \
+  --j1-max 160 \
+  --j2-min 0 \
+  --j2-max 65.1 \
+  --j3-min 15 \
+  --j3-max 60 \
+  --speed 50 \
+  --move-timeout 90 \
+  --execute \
+  --calibration-confirmed
+```
+
+確認入力は `START` だけです。J1の右回転側は以前に違和感があったため、押し続け・異音・引っかかりがあれば即電源OFFしてください。
+
+`joint_sweep.py` の原点復帰タイムアウトは45秒です。実測では `go_zero()` が30秒前後かかることがあるため、スイープ本体の `--move-timeout` とは別に少し余裕を持たせています。
 
 ## トラブルシューティング
 
@@ -699,14 +714,14 @@ after return: angles=[0.0, 0.0, 0.0, 0.0], coords=[235.55, 0.0, 130.0, 0.0]
 1. ultraArm本体の外部電源アダプタが接続され、電源が入っているか確認する。
 2. 非常停止、電源スイッチ、モータ電源、ケーブル抜けがないか確認する。
 3. myStudio、myBlockly、ROS、シリアルモニタなど、他プロセスが同時接続していないか確認する。
-4. 安全確認後、必要な場合だけ `--power-on` を付けて再試験する。
-5. それでも動かない場合は、ultraArm公式docsにある「移動前に原点復帰が必要」という条件に該当する可能性があります。ただし `go_zero()` は大きく動く可能性があるため、自動実行せず、別途安全確認手順を作ってから行います。
+4. 安全確認後、`safe_go_zero.py` で原点復帰できるか確認する。
+5. 現在の動作スクリプトは、`--execute` と対話確認の後、最初の実移動として `power_on()` と `go_zero()` を行ってから本来の動作へ進みます。
 
 ## 原点復帰の安全確認
 
-通常の5度テストで物理的に動かなかったため、次の切り分け候補は原点復帰です。公式Pythonサンプルでは移動前に `go_zero()` を呼ぶ例が多く、通信コマンド表でも `G28` が back to zero と定義されています。
+通常の5度テストで物理的に動かなかったため、原点復帰を切り分けに使いました。公式Pythonサンプルでは移動前に `go_zero()` を呼ぶ例が多く、通信コマンド表でも `G28` が back to zero と定義されています。
 
-ただし `go_zero()` は複数軸が大きく動く可能性があります。自動実行しないため、専用スクリプトを分けています。
+ただし `go_zero()` は複数軸が大きく動く可能性があります。dry-runでは実行せず、`--execute` と対話確認がある場合だけ実行します。専用確認用として `safe_go_zero.py` も残しています。
 
 dry-run:
 
@@ -823,11 +838,8 @@ python scripts/safe_motion_test.py --port /dev/cu.usbserial-110 --execute --powe
 python scripts/safe_go_zero.py --port /dev/cu.usbserial-110 -> dry-run成功、go_zero()未実行
 python scripts/safe_go_zero.py --port /dev/cu.usbserial-110 --execute -> GO_ZERO入力後に実機が物理的に動作。ENDSTOPは [0,1,0] から [0,0,0] へ変化。
 python scripts/safe_motion_test.py --port /dev/cu.usbserial-110 --execute --power-on -> 原点復帰後、ユーザー目視でJ1が少し回転。低速小範囲テスト成功。
-python scripts/joint_sweep.py --port /dev/cu.usbserial-110 --cycles 1 --speed 15 --margin 10 --include-accessory --power-on --execute -> J1 -140度到達後、J1 160度待ちでタイムアウト。best-effort stopを試行。
-python scripts/joint_sweep.py --port /dev/cu.usbserial-110 --cycles 1 --speed 50 --margin 40 --power-on --execute -> API上はJ1 -110度、130度到達を記録。その後ユーザーがCtrl+C。物理的には右回転側で可動域に来ても動き続ける/アームが下向きのままさらに下がる症状を確認。
-python scripts/joint_sweep.py --port /dev/cu.usbserial-110 --cycles 1 --j1-min -130 --j1-max 70 --speed 30 --move-timeout 90 --power-on --execute -> J1往復後、J2 80度待ちでタイムアウト。API到達確認と実機姿勢の対応がさらに疑わしいため広範囲スイープ停止。
-.venv/bin/python scripts/joint_sweep.py --port /dev/cu.usbserial-110 --cycles 1 --speed 15 --margin 10 --power-on --execute -> `--calibration-confirmed` がないためロボット接続前に拒否されることを確認。
-.venv/bin/python -m pytest -q -> 25 passed, 1 warning
+python scripts/joint_sweep.py --port /dev/cu.usbserial-110 --cycles 1 --joints 1 2 3 --j1-min -140 --j1-max 160 --j2-min 0 --j2-max 65.1 --j3-min 15 --j3-max 60 --speed 50 --move-timeout 90 --execute --calibration-confirmed -> 成功。J1/J2/J3の既知OK範囲を順次往復。
+.venv/bin/python -m pytest -q -> 26 passed, 1 warning
 ```
 
 保管しているログ:
@@ -837,12 +849,10 @@ logs/connection_test_20260712-231408.log
 logs/read_robot_state_20260712-233948.log
 logs/safe_go_zero_20260712-232814.log
 logs/safe_motion_test_20260712-233926.log
-logs/joint_sweep_20260713-001956.jsonl
-logs/joint_sweep_20260713-002424.jsonl
-logs/joint_sweep_20260713-003151.jsonl
+logs/joint_sweep_20260713-035303.jsonl
 ```
 
-古いdry-runや重複した途中停止ログは削除済みです。上記3本の `joint_sweep` ログは物理姿勢とAPI角度の不一致を追跡するための証跡として残しています。
+古いdry-run、重複した途中停止ログ、探索途中の `joint_sweep_*.jsonl` は削除済みです。探索結果は [JOINT_RANGE_NOTES.md](/Users/cls-lab/Git/RobotP340/ultraarm_p340_setup/JOINT_RANGE_NOTES.md) に要約し、最終成功ログとして `joint_sweep_20260713-035303.jsonl` を残しています。
 
 失敗または注意:
 
@@ -879,7 +889,7 @@ Python接続は成功しましたが、ROS 2のインストールやシステム
 - 古い情報との差異:
   - ultraArm docsには Ubuntu 20.04 / Foxy 推奨の記述があります。
   - GitHub READMEには Ubuntu 22.04 / Humble branch も明記されています。
-  - Humble以降で進める場合は、古いFoxy前提のlaunchやPythonコードがそのまま安全とは限らないため、ポート指定、`go_zero()`抑止、dry-run、安全確認を追加してから使います。
+  - Humble以降で進める場合は、古いFoxy前提のlaunchやPythonコードがそのまま安全とは限らないため、ポート指定、dry-run、安全確認、確認後の `go_zero()` を追加してから使います。
 
 ROS 2を追加するなら、次の方針にします。
 
@@ -887,7 +897,7 @@ ROS 2を追加するなら、次の方針にします。
 2. ROS 2はmacOSへ無理に入れず、Ubuntu 22.04 + ROS 2 Humble環境を第一候補にする。
 3. `mycobot_ros2` の `humble` ブランチを取得する。
 4. `ultraArm/ultraarm/ultraarm/slider_control.py` をそのまま実行しない。
-5. `/dev/ttyUSB0` 固定と起動時 `go_zero()` を廃止し、ポート引数、dry-run、安全確認、低速小角度制限を追加する。
+5. `/dev/ttyUSB0` 固定と無確認の起動時 `go_zero()` を廃止し、ポート引数、dry-run、安全確認、確認後の `go_zero()`、低速小角度制限を追加する。
 6. RVizモデル表示だけを先に確認し、実機制御launchは別段階で扱う。
 
 ## 参考リンク

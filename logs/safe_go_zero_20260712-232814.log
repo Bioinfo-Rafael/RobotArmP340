@@ -1,0 +1,8 @@
+{"time": "2026-07-12T23:28:14", "message": "Safe go_zero script started.", "log_file": "/Users/cls-lab/Git/RobotP340/ultraarm_p340_setup/logs/safe_go_zero_20260712-232814.log"}
+{"time": "2026-07-12T23:28:15", "message": "Robot API object created. go_zero() has not been called yet."}
+{"time": "2026-07-12T23:28:15", "message": "State before go_zero(). switch=ENDSTOP[0 ,1 ,0]\r, angles=[0.0, 0.0, 0.0, 0.0], coords=[235.55, 0.0, 130.0, 0.0], moving_end=0", "state": {"get_switch_state": "ENDSTOP[0 ,1 ,0]\r", "get_angles_info": [0.0, 0.0, 0.0, 0.0], "get_coords_info": [235.55, 0.0, 130.0, 0.0], "is_moving_end": 0}}
+{"time": "2026-07-12T23:28:30", "message": "Calling power_on() before go_zero()."}
+{"time": "2026-07-12T23:28:31", "message": "Calling go_zero()."}
+{"time": "2026-07-12T23:28:59", "message": "State after go_zero(). switch=ENDSTOP[0 ,0 ,0]\r, angles=[0.0, 0.0, 0.0, 0.0], coords=[235.55, 0.0, 130.0, 0.0], moving_end=0", "state": {"get_switch_state": "ENDSTOP[0 ,0 ,0]\r", "get_angles_info": [0.0, 0.0, 0.0, 0.0], "get_coords_info": [235.55, 0.0, 130.0, 0.0], "is_moving_end": 0}}
+{"time": "2026-07-12T23:28:59", "message": "Safe go_zero script completed."}
+{"time": "2026-07-12T23:28:59", "message": "Serial connection closed."}

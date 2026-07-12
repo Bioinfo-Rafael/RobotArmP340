@@ -102,8 +102,6 @@ def make_args(**overrides):
         "j4_max": None,
         "execute": False,
         "calibration_confirmed": False,
-        "power_on": False,
-        "home_first": False,
         "return_home": False,
         "cycle_pause": 2.0,
         "max_continuous_cycles": 100,
@@ -135,14 +133,12 @@ def test_confirmation_mismatch_stops(monkeypatch):
 
 
 def test_confirmation_short_strings(monkeypatch):
-    answers = iter(["CLEAR", "START"])
-    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
+    monkeypatch.setattr("builtins.input", lambda prompt: "START")
     assert joint_sweep.confirm_execution(make_args()) is True
 
 
 def test_confirmation_continuous_short_strings(monkeypatch):
-    answers = iter(["CLEAR", "CONT"])
-    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
+    monkeypatch.setattr("builtins.input", lambda prompt: "CONT")
     assert joint_sweep.confirm_execution(make_args(continuous=True)) is True
 
 
@@ -314,7 +310,20 @@ def test_comm_error_does_not_auto_resume():
     assert not any(call[0] == "set_angle" for call in robot.calls)
 
 
-def test_error_does_not_call_go_zero(monkeypatch):
+def test_sweep_homes_before_first_motion(monkeypatch):
+    monkeypatch.setattr(joint_sweep.time, "sleep", lambda seconds: None)
+    robot = FakeRobot()
+    logger = FakeLogger()
+    args = make_args(cycles=1)
+    targets = [joint_sweep.build_joint_targets(LIMITS, 10.0, include_accessory=False)[0]]
+    joint_sweep.run_sweep(robot, args, LIMITS, targets, logger)
+    assert robot.calls[0:2] == [("power_on",), ("go_zero",)]
+    first_motion_idx = next(idx for idx, call in enumerate(robot.calls) if call[0] in ("set_angle", "set_angles"))
+    assert robot.calls.index(("go_zero",)) < first_motion_idx
+
+
+def test_error_does_not_call_extra_go_zero(monkeypatch):
+    monkeypatch.setattr(joint_sweep.time, "sleep", lambda seconds: None)
     robot = FakeRobot()
     logger = FakeLogger()
 
@@ -325,4 +334,4 @@ def test_error_does_not_call_go_zero(monkeypatch):
     targets = [joint_sweep.build_joint_targets(LIMITS, 10.0, include_accessory=False)[0]]
     with pytest.raises(joint_sweep.SweepAbort):
         joint_sweep.run_sweep(robot, make_args(), LIMITS, targets, logger)
-    assert not any(call[0] == "go_zero" for call in robot.calls)
+    assert [call for call in robot.calls if call[0] == "go_zero"] == [("go_zero",)]
