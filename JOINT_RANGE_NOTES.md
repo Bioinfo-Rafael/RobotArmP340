@@ -350,3 +350,40 @@ python scripts/joint_sweep.py \
   --execute \
   --calibration-confirmed
 ```
+
+## Simultaneous J1-J3 known-range motion
+
+Use `scripts/known_range_combo_motion.py` to move J1, J2, and J3 together with `set_angles()`. This is not a range search; it only sends fixed poses inside the currently known practical ranges.
+
+Pose sequence:
+
+```text
+[0.0, 20.0, 20.0]
+[-140.0, 0.0, 15.0]
+[160.0, 65.1, 60.0]
+[-140.0, 0.0, 15.0]
+[0.0, 20.0, 20.0]
+```
+
+Dry-run:
+
+```bash
+python scripts/known_range_combo_motion.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 1 \
+  --speed 50
+```
+
+Execute:
+
+```bash
+python scripts/known_range_combo_motion.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 1 \
+  --speed 50 \
+  --move-timeout 90 \
+  --execute \
+  --calibration-confirmed
+```
+
+Stop immediately if the path looks like it will collide, snag a cable, or push into a physical limit.

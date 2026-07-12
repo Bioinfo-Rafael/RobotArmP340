@@ -655,6 +655,31 @@ python scripts/joint_sweep.py \
 
 `joint_sweep.py` の原点復帰タイムアウトは45秒です。実測では `go_zero()` が30秒前後かかることがあるため、スイープ本体の `--move-timeout` とは別に少し余裕を持たせています。
 
+J1、J2、J3を同時に動かす場合は [scripts/known_range_combo_motion.py](/Users/cls-lab/Git/RobotP340/ultraarm_p340_setup/scripts/known_range_combo_motion.py) を使います。これは探索ではなく、既知OK範囲内の固定ポーズ列だけを `set_angles()` で送ります。
+
+dry-run:
+
+```bash
+python scripts/known_range_combo_motion.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 1 \
+  --speed 50
+```
+
+実行:
+
+```bash
+python scripts/known_range_combo_motion.py \
+  --port /dev/cu.usbserial-110 \
+  --cycles 1 \
+  --speed 50 \
+  --move-timeout 90 \
+  --execute \
+  --calibration-confirmed
+```
+
+確認入力は `START` だけです。予定ポーズは `[0,20,20] -> [-140,0,15] -> [160,65.1,60] -> [-140,0,15] -> [0,20,20]` です。
+
 ## トラブルシューティング
 
 ### Permission denied
