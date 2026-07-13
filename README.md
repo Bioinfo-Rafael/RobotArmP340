@@ -75,6 +75,35 @@ git --version -> git version 2.54.0
 
 注意: このPCでは `python3 --version` は Miniconda の 3.13.13 を指しましたが、作成された `.venv` は Homebrew の Python 3.14.5 を使っています。今回の実機読み取りは `.venv` の Python 3.14.5 で成功しています。
 
+## Jupyter Notebookコントローラの実行環境
+
+Notebook:
+
+```text
+ultraarm_p340_controller.ipynb
+```
+
+想定する実行環境:
+
+```text
+作業ディレクトリ: /Users/cls-lab/Git/RobotP340/ultraarm_p340_setup
+Python: .venv/bin/python
+Python version: 3.14.5
+Robot API: pymycobot.ultraArmP340.ultraArmP340
+pymycobot: 4.0.6
+baudrate: 115200
+既知のポート: /dev/cu.usbserial-110
+UI: ipywidgets
+```
+
+開発時の確認は、実機に接続せずMockモードで行いました。
+
+```bash
+ULTRAARM_MOCK_MODE=1 .venv/bin/python
+```
+
+Mockモードでは `FakeRobot` を使うため、`set_angles()`、`go_zero()`、`get_angles_info()` などのUI動作確認で実機コマンドは送信されません。実機で使う場合は `ULTRAARM_MOCK_MODE` を未設定、またはfalse相当にしてNotebookを起動してください。
+
 ## 仮想環境の作成と有効化
 
 macOS / Ubuntu:
@@ -109,6 +138,8 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 pymycobot==4.0.6
 pyserial==3.5
 numpy==2.5.1
+pytest==9.1.1
+ipywidgets==8.1.8
 ```
 
 インストール済みパッケージ確認:
